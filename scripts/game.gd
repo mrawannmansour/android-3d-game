@@ -1,6 +1,10 @@
 extends Node3D
 
 const OBSTACLE_SCENE := preload("res://scenes/obstacle.tscn")
+const COIN_SCENE := preload("res://scenes/coin.tscn")
+const SFX_JUMP := preload("res://assets/sfx/jump.wav")
+const SFX_COIN := preload("res://assets/sfx/coin.wav")
+const SFX_HIT := preload("res://assets/sfx/hit.wav")
 
 @onready var player: CharacterBody3D = $Player
 @onready var camera: Camera3D = $Camera3D
@@ -14,16 +18,28 @@ const OBSTACLE_SCENE := preload("res://scenes/obstacle.tscn")
 var speed := 14.0
 var score := 0.0
 var best := 0
+var coins := 0
 var running := true
 var spawn_timer := 0.0
 var spawn_interval := 1.25
+var spawn_count := 0
 
 var touch_start := Vector2.ZERO
 var touch_active := false
+var camera_base := Vector3.ZERO
+var shake := 0.0
+
+var sfx_jump: AudioStreamPlayer
+var sfx_coin: AudioStreamPlayer
+var sfx_hit: AudioStreamPlayer
 
 
 func _ready() -> void:
 	camera.look_at(Vector3(0.0, 1.2, -6.0))
+	camera_base = camera.position
+	sfx_jump = _make_player(SFX_JUMP)
+	sfx_coin = _make_player(SFX_COIN)
+	sfx_hit = _make_player(SFX_HIT)
 	best = int(load_best())
 	game_over_panel.visible = false
 	player.died.connect(_on_player_died)
@@ -31,7 +47,19 @@ func _ready() -> void:
 	_update_labels()
 
 
+func _make_player(stream: AudioStream) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	add_child(p)
+	return p
+
+
 func _process(delta: float) -> void:
+	if shake > 0.01:
+		shake = maxf(shake - delta * 2.4, 0.0)
+		camera.position = camera_base + Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * shake * 0.35
+	else:
+		camera.position = camera_base
 	if not running:
 		return
 	speed = minf(speed + delta * 0.55, 42.0)
@@ -40,7 +68,11 @@ func _process(delta: float) -> void:
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
 		spawn_timer = spawn_interval
-		_spawn_obstacle()
+		spawn_count += 1
+		if spawn_count % 3 == 0:
+			_spawn_coin()
+		else:
+			_spawn_obstacle()
 	_update_labels()
 
 
@@ -53,6 +85,27 @@ func _spawn_obstacle() -> void:
 	obstacles.add_child(obs)
 
 
+func _spawn_coin() -> void:
+	var coin := COIN_SCENE.instantiate()
+	var lane := randi_range(-1, 1)
+	coin.position = Vector3(lane * 2.2, 1.0, -48.0)
+	coin.speed = speed
+	coin.body_entered.connect(_on_coin_picked.bind(coin))
+	obstacles.add_child(coin)
+
+
+func _on_coin_picked(body: Node, coin: Node) -> void:
+	if body != player:
+		return
+	coins += 1
+	score += 10.0
+	sfx_coin.play()
+	if coin:
+		coin.active = false
+		coin.queue_free()
+	_update_labels()
+
+
 func _on_obstacle_hit(body: Node) -> void:
 	if body == player:
 		player.die()
@@ -62,11 +115,18 @@ func _on_player_died() -> void:
 	running = false
 	for o in obstacles.get_children():
 		o.active = false
+	sfx_hit.play()
+	Input.vibrate_handheld(180)
+	shake = 1.0
 	if score > best:
 		best = int(score)
 		save_best(best)
-	final_label.text = "Score: %d    Best: %d" % [int(score), best]
-	game_over_panel.visible = true
+	final_label.text = "Score: %d    Best: %d    Coins: %d" % [int(score), best, coins]
+	var tween := create_tween()
+	tween.tween_property(player, "scale", Vector3(1.5, 0.3, 1.5), 0.22)
+	tween.parallel().tween_property(player, "rotation", Vector3(0.0, 0.0, 0.7), 0.22)
+	tween.tween_interval(0.4)
+	tween.tween_callback(func() -> void: game_over_panel.visible = true)
 	_update_labels()
 
 
@@ -76,7 +136,7 @@ func _on_restart() -> void:
 
 func _update_labels() -> void:
 	score_label.text = "%d" % int(score)
-	best_label.text = "Best %d" % best
+	best_label.text = "Best %d  Coins %d" % [best, coins]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -98,24 +158,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_LEFT, KEY_A:
-				player.shift_lane(-1)
+				_do_lane(-1)
 			KEY_RIGHT, KEY_D:
-				player.shift_lane(1)
+				_do_lane(1)
 			KEY_SPACE, KEY_UP, KEY_W:
-				player.jump()
+				_do_jump()
 
 
 func _handle_swipe(delta: Vector2) -> void:
 	if delta.length() < 40.0:
-		player.jump()
+		_do_jump()
 		return
 	if absf(delta.x) > absf(delta.y):
-		player.shift_lane(-1 if delta.x < 0.0 else 1)
+		_do_lane(-1 if delta.x < 0.0 else 1)
 	else:
 		if delta.y < 0.0:
-			player.jump()
+			_do_jump()
 		else:
-			player.shift_lane(-1 if delta.x < 0.0 else 1)
+			_do_lane(-1 if delta.x < 0.0 else 1)
+
+
+func _do_jump() -> void:
+	player.jump()
+	sfx_jump.play()
+
+
+func _do_lane(dir: int) -> void:
+	player.shift_lane(dir)
 
 
 func save_best(value: int) -> void:
