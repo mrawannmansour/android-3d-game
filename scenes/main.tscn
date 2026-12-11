@@ -1,10 +1,13 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/game.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_1"]
-sky_top_color = Color(0.09, 0.12, 0.2, 1)
-sky_horizon_color = Color(0.35, 0.4, 0.5, 1)
-ground_bottom_color = Color(0.05, 0.06, 0.09, 1)
-ground_horizon_color = Color(0.35, 0.4, 0.5, 1)
+sky_top_color = Color(0.07, 0.1, 0.18, 1)
+sky_horizon_color = Color(0.3, 0.38, 0.52, 1)
+ground_bottom_color = Color(0.04, 0.05, 0.08, 1)
+ground_horizon_color = Color(0.3, 0.38, 0.52, 1)
 
 [sub_resource type="Sky" id="Sky_2"]
 sky_material = SubResource("Sky_1")
@@ -13,44 +16,167 @@ sky_material = SubResource("Sky_1")
 background_mode = 2
 sky = SubResource("Sky_2")
 ambient_light_source = 3
-ambient_light_energy = 0.6
+ambient_light_energy = 0.7
 tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.2, 0.25, 0.35, 1)
+fog_density = 0.012
 
-[sub_resource type="PlaneMesh" id="Plane_1"]
-size = Vector2(40, 40)
+[sub_resource type="BoxShape3D" id="GShape"]
+size = Vector3(7, 0.6, 400)
 
-[sub_resource type="StandardMaterial3D" id="Mat_ground"]
-albedo_color = Color(0.25, 0.28, 0.32, 1)
-roughness = 0.9
+[sub_resource type="BoxMesh" id="GMesh"]
+size = Vector3(7, 0.6, 400)
 
-[sub_resource type="BoxMesh" id="Box_1"]
+[sub_resource type="StandardMaterial3D" id="GMat"]
+albedo_color = Color(0.18, 0.2, 0.25, 1)
+roughness = 0.95
+
+[sub_resource type="CapsuleShape3D" id="PShape"]
+radius = 0.45
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="PMesh"]
+radius = 0.45
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="PMat"]
+albedo_color = Color(0.3, 0.8, 1, 1)
+roughness = 0.4
+emission_enabled = true
+emission = Color(0.1, 0.35, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="LineMesh"]
+size = Vector3(0.08, 0.02, 400)
+
+[sub_resource type="StandardMaterial3D" id="LineMat"]
+albedo_color = Color(0.5, 0.55, 0.65, 1)
+emission_enabled = true
+emission = Color(0.15, 0.18, 0.25, 1)
 
 [node name="Main" type="Node3D"]
+script = ExtResource("1")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env_1")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.86, -0.25, 0.44, 0, 0.87, 0.5, -0.51, -0.43, 0.75, 0, 12, 0)
+transform = Transform3D(0.87, -0.25, 0.43, 0, 0.87, 0.5, -0.5, -0.43, 0.75, 0, 14, 0)
 shadow_enabled = true
+light_energy = 1.1
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 7)
-fov = 70.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 8)
+fov = 68.0
 
-[node name="Ground" type="MeshInstance3D" parent="."]
-mesh = SubResource("Plane_1")
-surface_material_override/0 = SubResource("Mat_ground")
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, -180)
 
-[node name="Box" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("Box_1")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("GShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("GMesh")
+surface_material_override/0 = SubResource("GMat")
+
+[node name="LaneLineL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.01, -180)
+mesh = SubResource("LineMesh")
+surface_material_override/0 = SubResource("LineMat")
+
+[node name="LaneLineR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.01, -180)
+mesh = SubResource("LineMesh")
+surface_material_override/0 = SubResource("LineMat")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+script = ExtResource("2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("PShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Player"]
+mesh = SubResource("PMesh")
+surface_material_override/0 = SubResource("PMat")
+
+[node name="Obstacles" type="Node3D" parent="."]
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Label" type="Label" parent="UI"]
-offset_left = 24.0
-offset_top = 20.0
-offset_right = 640.0
-offset_bottom = 60.0
-text = "3D Android Game - build OK"
+[node name="HUD" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ScoreLabel" type="Label" parent="UI/HUD"]
+offset_left = 540.0
+offset_top = 24.0
+offset_right = 740.0
+offset_bottom = 110.0
+theme_override_font_sizes/font_size = 56
+text = "0"
+horizontal_alignment = 1
+
+[node name="BestLabel" type="Label" parent="UI/HUD"]
+offset_left = 540.0
+offset_top = 110.0
+offset_right = 740.0
+offset_bottom = 150.0
+theme_override_font_sizes/font_size = 24
+text = "Best 0"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="UI/HUD"]
+offset_left = 340.0
+offset_top = 640.0
+offset_right = 940.0
+offset_bottom = 690.0
+theme_override_font_sizes/font_size = 22
+text = "Swipe left / right to change lane - swipe up or tap to jump"
+horizontal_alignment = 1
+
+[node name="GameOver" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="UI/GameOver"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.55)
+
+[node name="TitleLabel" type="Label" parent="UI/GameOver"]
+offset_left = 340.0
+offset_top = 260.0
+offset_right = 940.0
+offset_bottom = 340.0
+theme_override_font_sizes/font_size = 52
+text = "Game Over"
+horizontal_alignment = 1
+
+[node name="FinalLabel" type="Label" parent="UI/GameOver"]
+offset_left = 340.0
+offset_top = 350.0
+offset_right = 940.0
+offset_bottom = 400.0
+theme_override_font_sizes/font_size = 30
+text = "Score: 0    Best: 0"
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="UI/GameOver"]
+offset_left = 490.0
+offset_top = 440.0
+offset_right = 790.0
+offset_bottom = 530.0
+theme_override_font_sizes/font_size = 32
+text = "Restart"
