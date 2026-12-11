@@ -9,6 +9,7 @@ const LANE_SPEED := 16.0
 
 var target_lane := 0
 var alive := true
+var lean := 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -19,6 +20,8 @@ func _physics_process(delta: float) -> void:
 	var target_x := target_lane * LANE_WIDTH
 	position.x = move_toward(position.x, target_x, LANE_SPEED * delta)
 	velocity.z = 0.0
+	lean = move_toward(lean, 0.0, delta * 1.8)
+	rotation.z = lean
 	move_and_slide()
 
 
@@ -31,6 +34,7 @@ func shift_lane(dir: int) -> void:
 	if not alive:
 		return
 	target_lane = clampi(target_lane + dir, -1, 1)
+	lean = clampf(lean - float(dir) * 0.38, -0.45, 0.45)
 
 
 func die() -> void:

@@ -83,6 +83,8 @@ func _spawn_obstacle() -> void:
 	obs.speed = speed
 	obs.body_entered.connect(_on_obstacle_hit)
 	obstacles.add_child(obs)
+	if randf() < 0.3:
+		obs.set_low()
 
 
 func _spawn_coin() -> void:
