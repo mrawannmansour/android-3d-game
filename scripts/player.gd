@@ -12,9 +12,16 @@ var target_lane := 0
 var alive := true
 var lean := 0.0
 var coyote := 0.0
+var has_shield := false
+var invuln := 0.0
 
 
 func _physics_process(delta: float) -> void:
+	if invuln > 0.0:
+		invuln = maxf(invuln - delta, 0.0)
+		visible = int(invuln * 12.0) % 2 == 0
+	elif not visible:
+		visible = true
 	if is_on_floor():
 		coyote = COYOTE_TIME
 	else:
@@ -41,6 +48,18 @@ func jump() -> void:
 	if is_on_floor() or coyote > 0.0:
 		velocity.y = JUMP_VELOCITY
 		coyote = 0.0
+
+
+func grant_shield() -> void:
+	has_shield = true
+
+
+func absorb_hit() -> bool:
+	if not has_shield:
+		return false
+	has_shield = false
+	invuln = 1.2
+	return true
 
 
 func shift_lane(dir: int) -> void:

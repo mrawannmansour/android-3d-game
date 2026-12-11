@@ -2,6 +2,7 @@ extends Node3D
 
 const OBSTACLE_SCENE := preload("res://scenes/obstacle.tscn")
 const COIN_SCENE := preload("res://scenes/coin.tscn")
+const SHIELD_SCENE := preload("res://scenes/shield.tscn")
 const SFX_JUMP := preload("res://assets/sfx/jump.wav")
 const SFX_COIN := preload("res://assets/sfx/coin.wav")
 const SFX_HIT := preload("res://assets/sfx/hit.wav")
@@ -19,6 +20,7 @@ var speed := 14.0
 var score := 0.0
 var best := 0
 var coins := 0
+var total_coins := 0
 var running := true
 var spawn_timer := 0.0
 var spawn_interval := 1.25
@@ -49,6 +51,7 @@ func _ready() -> void:
 	input_label.text = "input: none"
 	$UI/HUD.add_child(input_label)
 	best = int(load_best())
+	total_coins = int(load_total_coins())
 	game_over_panel.visible = false
 	player.died.connect(_on_player_died)
 	restart_button.pressed.connect(_on_restart)
@@ -77,7 +80,9 @@ func _process(delta: float) -> void:
 	if spawn_timer <= 0.0:
 		spawn_timer = spawn_interval
 		spawn_count += 1
-		if spawn_count % 3 == 0:
+		if spawn_count % 7 == 0:
+			_spawn_shield()
+		elif spawn_count % 3 == 0:
 			_spawn_coin()
 		else:
 			_spawn_obstacle()
@@ -104,6 +109,25 @@ func _spawn_coin() -> void:
 	obstacles.add_child(coin)
 
 
+func _spawn_shield() -> void:
+	var s := SHIELD_SCENE.instantiate()
+	s.position = Vector3(randi_range(-1, 1) * 2.2, 1.1, -48.0)
+	s.speed = speed
+	s.body_entered.connect(_on_shield_picked.bind(s))
+	obstacles.add_child(s)
+
+
+func _on_shield_picked(body: Node, node: Node) -> void:
+	if body != player:
+		return
+	player.grant_shield()
+	sfx_coin.play()
+	if node:
+		node.active = false
+		node.queue_free()
+	_update_labels()
+
+
 func _on_coin_picked(body: Node, coin: Node) -> void:
 	if body != player:
 		return
@@ -117,8 +141,17 @@ func _on_coin_picked(body: Node, coin: Node) -> void:
 
 
 func _on_obstacle_hit(body: Node) -> void:
-	if body == player:
-		player.die()
+	if body != player:
+		return
+	if player.invuln > 0.0:
+		return
+	if player.absorb_hit():
+		shake = 0.5
+		sfx_hit.play()
+		Input.vibrate_handheld(90)
+		_update_labels()
+		return
+	player.die()
 
 
 func _on_player_died() -> void:
@@ -130,7 +163,8 @@ func _on_player_died() -> void:
 	shake = 1.0
 	if score > best:
 		best = int(score)
-		save_best(best)
+	total_coins += coins
+	save_progress(best, total_coins)
 	final_label.text = "Score: %d    Best: %d    Coins: %d" % [int(score), best, coins]
 	var tween := create_tween()
 	tween.tween_property(player, "scale", Vector3(1.5, 0.3, 1.5), 0.22)
@@ -146,7 +180,8 @@ func _on_restart() -> void:
 
 func _update_labels() -> void:
 	score_label.text = "%d" % int(score)
-	best_label.text = "Best %d  Coins %d" % [best, coins]
+	var shield_text := "  SHIELD" if player.has_shield else ""
+	best_label.text = "Best %d  Coins %d%s" % [best, coins, shield_text]
 
 
 func _input(event: InputEvent) -> void:
@@ -208,10 +243,22 @@ func _do_lane(dir: int) -> void:
 	player.shift_lane(dir)
 
 
-func save_best(value: int) -> void:
+func save_progress(best_value: int, coins_value: int) -> void:
 	var f := FileAccess.open("user://save.cfg", FileAccess.WRITE)
 	if f:
-		f.store_line(str(value))
+		f.store_line(str(best_value))
+		f.store_line(str(coins_value))
+
+
+func load_total_coins() -> int:
+	if not FileAccess.file_exists("user://save.cfg"):
+		return 0
+	var f := FileAccess.open("user://save.cfg", FileAccess.READ)
+	if f == null:
+		return 0
+	f.get_line()
+	var line := f.get_line()
+	return int(line) if line != "" else 0
 
 
 func load_best() -> int:
