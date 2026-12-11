@@ -6,17 +6,27 @@ const LANE_WIDTH := 2.2
 const GRAVITY := 60.0
 const JUMP_VELOCITY := 15.5
 const LANE_SPEED := 16.0
+const COYOTE_TIME := 0.12
 
 var target_lane := 0
 var alive := true
 var lean := 0.0
+var coyote := 0.0
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
+	if is_on_floor():
+		coyote = COYOTE_TIME
 	else:
-		velocity.y = 0.0
+		coyote = maxf(coyote - delta, 0.0)
+
+	# Only pull the body down when it is not rising from a jump, otherwise the
+	# jump velocity is wiped on the frame it was set.
+	if is_on_floor() and velocity.y <= 0.0:
+		velocity.y = -0.5
+	else:
+		velocity.y -= GRAVITY * delta
+
 	var target_x := target_lane * LANE_WIDTH
 	position.x = move_toward(position.x, target_x, LANE_SPEED * delta)
 	velocity.z = 0.0
@@ -26,8 +36,11 @@ func _physics_process(delta: float) -> void:
 
 
 func jump() -> void:
-	if alive and is_on_floor():
+	if not alive:
+		return
+	if is_on_floor() or coyote > 0.0:
 		velocity.y = JUMP_VELOCITY
+		coyote = 0.0
 
 
 func shift_lane(dir: int) -> void:
