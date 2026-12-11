@@ -173,6 +173,42 @@ theme_override_font_sizes/font_size = 22
 text = "Swipe left / right to change lane - swipe up or tap to jump"
 horizontal_alignment = 1
 
+[node name="StartScreen" type="Control" parent="UI"]
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" type="Label" parent="UI/StartScreen"]
+offset_left = 240.0
+offset_top = 200.0
+offset_right = 1040.0
+offset_bottom = 300.0
+theme_override_font_sizes/font_size = 72
+text = "ARCADE CORE"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="UI/StartScreen"]
+offset_left = 240.0
+offset_top = 320.0
+offset_right = 1040.0
+offset_bottom = 370.0
+theme_override_font_sizes/font_size = 28
+text = "Best 0   Coins 0"
+horizontal_alignment = 1
+
+[node name="Tap" type="Label" parent="UI/StartScreen"]
+offset_left = 240.0
+offset_top = 430.0
+offset_right = 1040.0
+offset_bottom = 490.0
+theme_override_font_sizes/font_size = 34
+text = "TAP TO START"
+horizontal_alignment = 1
+
 [node name="GameOver" type="Control" parent="UI"]
 visible = false
 mouse_filter = 2

@@ -15,13 +15,16 @@ const SFX_HIT := preload("res://assets/sfx/hit.wav")
 @onready var game_over_panel: Control = $UI/GameOver
 @onready var final_label: Label = $UI/GameOver/FinalLabel
 @onready var restart_button: Button = $UI/GameOver/RestartButton
+@onready var start_screen: Control = $UI/StartScreen
+@onready var start_sub: Label = $UI/StartScreen/Sub
 
 var speed := 14.0
 var score := 0.0
 var best := 0
 var coins := 0
 var total_coins := 0
-var running := true
+var running := false
+var in_menu := true
 var spawn_timer := 0.0
 var spawn_interval := 1.25
 var spawn_count := 0
@@ -56,6 +59,9 @@ func _ready() -> void:
 	best = int(load_best())
 	total_coins = int(load_total_coins())
 	game_over_panel.visible = false
+	start_screen.visible = true
+	score_label.visible = false
+	best_label.visible = false
 	player.died.connect(_on_player_died)
 	restart_button.pressed.connect(_on_restart)
 	_update_labels()
@@ -192,13 +198,35 @@ func _on_restart() -> void:
 	get_tree().reload_current_scene()
 
 
+func _start_run() -> void:
+	in_menu = false
+	running = true
+	start_screen.visible = false
+	score_label.visible = true
+	best_label.visible = true
+	score = 0.0
+	coins = 0
+	run_time = 0.0
+	speed = 14.0
+	spawn_timer = 0.0
+	spawn_count = 0
+	_update_labels()
+
+
 func _update_labels() -> void:
 	score_label.text = "%d" % int(score)
 	var shield_text := "  SHIELD" if player.has_shield else ""
-	best_label.text = "Best %d  Coins %d%s" % [best, coins, shield_text]
+	best_label.text = "Best %d  Coins %d%s" % [best, coins + total_coins, shield_text]
+	if start_sub:
+		start_sub.text = "Best %d   Coins %d" % [best, total_coins]
 
 
 func _input(event: InputEvent) -> void:
+	if in_menu:
+		if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed) or (event is InputEventKey and event.pressed and not event.echo):
+			_set_input("start")
+			_start_run()
+		return
 	if not running:
 		return
 	if event is InputEventScreenTouch:
