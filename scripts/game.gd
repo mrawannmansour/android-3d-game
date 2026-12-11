@@ -25,6 +25,9 @@ var running := true
 var spawn_timer := 0.0
 var spawn_interval := 1.25
 var spawn_count := 0
+var last_obstacle_lane := 0
+var last_obstacle_at := -10.0
+var run_time := 0.0
 
 var touch_start := Vector2.ZERO
 var touch_active := false
@@ -73,7 +76,8 @@ func _process(delta: float) -> void:
 		camera.position = camera_base
 	if not running:
 		return
-	speed = minf(speed + delta * 0.55, 42.0)
+	run_time += delta
+	speed = minf(14.0 + run_time * 0.5, 38.0)
 	score += delta * speed
 	spawn_interval = maxf(1.25 - score * 0.0009, 0.55)
 	spawn_timer -= delta
@@ -89,9 +93,19 @@ func _process(delta: float) -> void:
 	_update_labels()
 
 
+func _free_lane() -> int:
+	# Never drop a pickup into the lane an obstacle just came from.
+	var lane := randi_range(-1, 1)
+	if run_time - last_obstacle_at < 0.8 and lane == last_obstacle_lane:
+		lane = lane + 1 if lane < 1 else lane - 1
+	return lane
+
+
 func _spawn_obstacle() -> void:
 	var obs := OBSTACLE_SCENE.instantiate()
 	var lane := randi_range(-1, 1)
+	last_obstacle_lane = lane
+	last_obstacle_at = run_time
 	obs.position = Vector3(lane * 2.2, 0.6, -48.0)
 	obs.speed = speed
 	obs.body_entered.connect(_on_obstacle_hit)
@@ -102,7 +116,7 @@ func _spawn_obstacle() -> void:
 
 func _spawn_coin() -> void:
 	var coin := COIN_SCENE.instantiate()
-	var lane := randi_range(-1, 1)
+	var lane := _free_lane()
 	coin.position = Vector3(lane * 2.2, 1.0, -48.0)
 	coin.speed = speed
 	coin.body_entered.connect(_on_coin_picked.bind(coin))
@@ -111,7 +125,7 @@ func _spawn_coin() -> void:
 
 func _spawn_shield() -> void:
 	var s := SHIELD_SCENE.instantiate()
-	s.position = Vector3(randi_range(-1, 1) * 2.2, 1.1, -48.0)
+	s.position = Vector3(_free_lane() * 2.2, 1.1, -48.0)
 	s.speed = speed
 	s.body_entered.connect(_on_shield_picked.bind(s))
 	obstacles.add_child(s)
