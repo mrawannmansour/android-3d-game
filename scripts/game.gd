@@ -29,6 +29,9 @@ var touch_active := false
 var camera_base := Vector3.ZERO
 var shake := 0.0
 
+var input_label: Label
+var last_input := "none"
+
 var sfx_jump: AudioStreamPlayer
 var sfx_coin: AudioStreamPlayer
 var sfx_hit: AudioStreamPlayer
@@ -40,6 +43,11 @@ func _ready() -> void:
 	sfx_jump = _make_player(SFX_JUMP)
 	sfx_coin = _make_player(SFX_COIN)
 	sfx_hit = _make_player(SFX_HIT)
+	input_label = Label.new()
+	input_label.position = Vector2(28.0, 656.0)
+	input_label.add_theme_font_size_override("font_size", 22)
+	input_label.text = "input: none"
+	$UI/HUD.add_child(input_label)
 	best = int(load_best())
 	game_over_panel.visible = false
 	player.died.connect(_on_player_died)
@@ -139,7 +147,7 @@ func _update_labels() -> void:
 	best_label.text = "Best %d  Coins %d" % [best, coins]
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not running:
 		return
 	if event is InputEventScreenTouch:
@@ -166,16 +174,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_swipe(delta: Vector2) -> void:
-	if delta.length() < 40.0:
+	var threshold := maxf(24.0, get_viewport().get_visible_rect().size.x * 0.035)
+	if delta.length() < threshold:
+		_set_input("tap")
 		_do_jump()
 		return
 	if absf(delta.x) > absf(delta.y):
+		_set_input("swipe " + ("L" if delta.x < 0.0 else "R"))
 		_do_lane(-1 if delta.x < 0.0 else 1)
 	else:
 		if delta.y < 0.0:
+			_set_input("swipe up")
 			_do_jump()
 		else:
+			_set_input("swipe down")
 			_do_lane(-1 if delta.x < 0.0 else 1)
+
+
+func _set_input(text: String) -> void:
+	last_input = text
+	if input_label:
+		input_label.text = "input: " + text
 
 
 func _do_jump() -> void:
