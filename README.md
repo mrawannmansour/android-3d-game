@@ -11,17 +11,19 @@ A 3D Android arcade game built with **Godot 4.8**.
 ## Current build — Arcade Core v0.1
 Endless three-lane runner. Swipe left/right to change lane, swipe up or tap to jump. Obstacles
 speed up as the score climbs; one hit ends the run and Restart starts a new one immediately.
-Best score is stored on the device.
+Collectible coins add score (one every third spawn). Best score is stored on the device.
 
-Version 0.1.0, versionCode 2, `com.mrawannmansour.game3d`, arm64-v8a, minSdk 24, targetSdk 36.
+Version 0.2.0, versionCode 3, `com.mrawannmansour.game3d`, arm64-v8a, minSdk 24, targetSdk 36.
 
 ## Layout
 ```
 project.godot          Godot project file
 scenes/main.tscn       world, player, HUD
 scenes/obstacle.tscn   obstacle prefab
+scenes/coin.tscn       coin pickup prefab
 scripts/game.gd        run state, scoring, spawning, input, UI
 scripts/player.gd      movement, lanes, jump, death
 scripts/obstacle.gd    obstacle motion
+scripts/coin.gd        coin motion and pickup
 docs/BUILD.md          toolchain and build commands
 ```
