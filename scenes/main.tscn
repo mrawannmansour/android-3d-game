@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2"]
@@ -47,6 +47,18 @@ roughness = 0.4
 emission_enabled = true
 emission = Color(0.1, 0.35, 0.5, 1)
 
+[sub_resource type="BoxMesh" id="RailMesh"]
+size = Vector3(0.3, 0.5, 400)
+
+[sub_resource type="StandardMaterial3D" id="RailMat"]
+albedo_color = Color(0.3, 0.34, 0.42, 1)
+emission_enabled = true
+emission = Color(0.1, 0.14, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="HeadMesh"]
+radius = 0.32
+height = 0.64
+
 [sub_resource type="BoxMesh" id="LineMesh"]
 size = Vector3(0.08, 0.02, 400)
 
@@ -65,10 +77,12 @@ environment = SubResource("Env_1")
 transform = Transform3D(0.87, -0.25, 0.43, 0, 0.87, 0.5, -0.5, -0.43, 0.75, 0, 14, 0)
 shadow_enabled = true
 light_energy = 1.1
+directional_shadow_max_distance = 35.0
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 8)
 fov = 68.0
+far = 60.0
 
 [node name="Ground" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, -180)
@@ -90,6 +104,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.01, -180)
 mesh = SubResource("LineMesh")
 surface_material_override/0 = SubResource("LineMat")
 
+[node name="RailL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.25, -180)
+mesh = SubResource("RailMesh")
+surface_material_override/0 = SubResource("RailMat")
+
+[node name="RailR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.25, -180)
+mesh = SubResource("RailMesh")
+surface_material_override/0 = SubResource("RailMat")
+
 [node name="Player" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 script = ExtResource("2")
@@ -99,6 +123,11 @@ shape = SubResource("PShape")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Player"]
 mesh = SubResource("PMesh")
+surface_material_override/0 = SubResource("PMat")
+
+[node name="Head" type="MeshInstance3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+mesh = SubResource("HeadMesh")
 surface_material_override/0 = SubResource("PMat")
 
 [node name="Dashes" type="Node3D" parent="."]
