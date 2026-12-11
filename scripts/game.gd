@@ -23,6 +23,9 @@ var score := 0.0
 var best := 0
 var coins := 0
 var total_coins := 0
+var combo := 1
+var coins_since_hit := 0
+var paused_for_focus := false
 var running := false
 var in_menu := true
 var spawn_timer := 0.0
@@ -43,6 +46,15 @@ var last_input := "none"
 var sfx_jump: AudioStreamPlayer
 var sfx_coin: AudioStreamPlayer
 var sfx_hit: AudioStreamPlayer
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and running:
+		paused_for_focus = true
+		get_tree().paused = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and paused_for_focus:
+		paused_for_focus = false
+		get_tree().paused = false
 
 
 func _ready() -> void:
@@ -152,7 +164,9 @@ func _on_coin_picked(body: Node, coin: Node) -> void:
 	if body != player:
 		return
 	coins += 1
-	score += 10.0
+	coins_since_hit += 1
+	combo = clampi(1 + coins_since_hit / 5, 1, 3)
+	score += 10.0 * combo
 	sfx_coin.play()
 	if coin:
 		coin.active = false
@@ -181,6 +195,8 @@ func _on_player_died() -> void:
 	sfx_hit.play()
 	Input.vibrate_handheld(180)
 	shake = 1.0
+	combo = 1
+	coins_since_hit = 0
 	if score > best:
 		best = int(score)
 	total_coins += coins
@@ -216,7 +232,8 @@ func _start_run() -> void:
 func _update_labels() -> void:
 	score_label.text = "%d" % int(score)
 	var shield_text := "  SHIELD" if player.has_shield else ""
-	best_label.text = "Best %d  Coins %d%s" % [best, coins + total_coins, shield_text]
+	var combo_text := "  x%d" % combo if combo > 1 else ""
+	best_label.text = "Best %d  Coins %d%s%s" % [best, coins + total_coins, shield_text, combo_text]
 	if start_sub:
 		start_sub.text = "Best %d   Coins %d" % [best, total_coins]
 
