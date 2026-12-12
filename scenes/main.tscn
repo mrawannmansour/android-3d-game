@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2"]
@@ -54,6 +54,15 @@ size = Vector3(0.3, 0.5, 400)
 albedo_color = Color(0.3, 0.34, 0.42, 1)
 emission_enabled = true
 emission = Color(0.1, 0.14, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="EyeMesh"]
+radius = 0.09
+height = 0.18
+
+[sub_resource type="StandardMaterial3D" id="EyeMat"]
+albedo_color = Color(0.05, 0.06, 0.1, 1)
+emission_enabled = true
+emission = Color(0.1, 0.6, 0.9, 1)
 
 [sub_resource type="SphereMesh" id="HeadMesh"]
 radius = 0.32
@@ -125,6 +134,16 @@ shape = SubResource("PShape")
 mesh = SubResource("PMesh")
 surface_material_override/0 = SubResource("PMat")
 
+[node name="EyeL" type="MeshInstance3D" parent="Player"]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, -0.16, 1.02, -0.28)
+mesh = SubResource("EyeMesh")
+surface_material_override/0 = SubResource("EyeMat")
+
+[node name="EyeR" type="MeshInstance3D" parent="Player"]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0.16, 1.02, -0.28)
+mesh = SubResource("EyeMesh")
+surface_material_override/0 = SubResource("EyeMat")
+
 [node name="Head" type="MeshInstance3D" parent="Player"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 mesh = SubResource("HeadMesh")
@@ -174,6 +193,40 @@ text = ""
 horizontal_alignment = 1
 modulate = Color(1, 1, 1, 0)
 
+[node name="CoinLabel" type="Label" parent="UI/HUD"]
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 340.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 30
+text = "Coins 0"
+
+[node name="SectorLabel" type="Label" parent="UI/HUD"]
+offset_left = 940.0
+offset_top = 30.0
+offset_right = 1240.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 30
+text = "Sector 1"
+horizontal_alignment = 2
+
+[node name="ComboLabel" type="Label" parent="UI/HUD"]
+offset_left = 540.0
+offset_top = 150.0
+offset_right = 740.0
+offset_bottom = 200.0
+theme_override_font_sizes/font_size = 34
+text = ""
+horizontal_alignment = 1
+
+[node name="InputLabel" type="Label" parent="UI/HUD"]
+offset_left = 28.0
+offset_top = 650.0
+offset_right = 400.0
+offset_bottom = 700.0
+theme_override_font_sizes/font_size = 22
+text = "input: none"
+
 [node name="HintLabel" type="Label" parent="UI/HUD"]
 offset_left = 340.0
 offset_top = 640.0
@@ -205,8 +258,8 @@ horizontal_alignment = 1
 offset_left = 240.0
 offset_top = 320.0
 offset_right = 1040.0
-offset_bottom = 370.0
-theme_override_font_sizes/font_size = 28
+offset_bottom = 400.0
+theme_override_font_sizes/font_size = 26
 text = "Best 0   Coins 0"
 horizontal_alignment = 1
 
@@ -247,29 +300,31 @@ text = "Game Over"
 horizontal_alignment = 1
 
 [node name="FinalLabel" type="Label" parent="UI/GameOver"]
-offset_left = 340.0
-offset_top = 340.0
-offset_right = 940.0
-offset_bottom = 410.0
-theme_override_font_sizes/font_size = 28
+offset_left = 300.0
+offset_top = 320.0
+offset_right = 980.0
+offset_bottom = 440.0
+theme_override_font_sizes/font_size = 26
 text = "Score 0    Best 0
-Coins 0    Total 0"
+Coins 0    Total 0
+Sector 1    Best combo x1
+Next look at 50 coins"
 horizontal_alignment = 1
 
 [node name="NewBestLabel" type="Label" parent="UI/GameOver"]
 visible = false
 offset_left = 340.0
-offset_top = 410.0
+offset_top = 450.0
 offset_right = 940.0
-offset_bottom = 450.0
+offset_bottom = 490.0
 theme_override_font_sizes/font_size = 30
 text = "NEW BEST"
 horizontal_alignment = 1
 
 [node name="RestartButton" type="Button" parent="UI/GameOver"]
 offset_left = 490.0
-offset_top = 470.0
+offset_top = 500.0
 offset_right = 790.0
-offset_bottom = 560.0
+offset_bottom = 590.0
 theme_override_font_sizes/font_size = 32
 text = "Restart"

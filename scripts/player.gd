@@ -22,6 +22,7 @@ func _physics_process(delta: float) -> void:
 		visible = int(invuln * 12.0) % 2 == 0
 	elif not visible:
 		visible = true
+
 	if is_on_floor():
 		coyote = COYOTE_TIME
 	else:
@@ -50,6 +51,13 @@ func jump() -> void:
 		coyote = 0.0
 
 
+func shift_lane(dir: int) -> void:
+	if not alive:
+		return
+	target_lane = clampi(target_lane + dir, -1, 1)
+	lean = clampf(lean - float(dir) * 0.38, -0.45, 0.45)
+
+
 func grant_shield() -> void:
 	has_shield = true
 
@@ -62,11 +70,18 @@ func absorb_hit() -> bool:
 	return true
 
 
-func shift_lane(dir: int) -> void:
-	if not alive:
-		return
-	target_lane = clampi(target_lane + dir, -1, 1)
-	lean = clampf(lean - float(dir) * 0.38, -0.45, 0.45)
+func set_body_color(color: Color) -> void:
+	var body := get_node_or_null("MeshInstance3D") as MeshInstance3D
+	var head := get_node_or_null("Head") as MeshInstance3D
+	for m in [body, head]:
+		if m == null:
+			continue
+		var mat: Material = m.get_active_material(0)
+		if mat is StandardMaterial3D:
+			var copy: StandardMaterial3D = (mat as StandardMaterial3D).duplicate()
+			copy.albedo_color = color
+			copy.emission = Color(color.r * 0.35, color.g * 0.35, color.b * 0.35, 1)
+			m.set_surface_override_material(0, copy)
 
 
 func die() -> void:
