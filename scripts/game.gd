@@ -17,6 +17,7 @@ const SFX_HIT := preload("res://assets/sfx/hit.wav")
 @onready var restart_button: Button = $UI/GameOver/RestartButton
 @onready var start_screen: Control = $UI/StartScreen
 @onready var start_sub: Label = $UI/StartScreen/Sub
+@onready var flash_label: Label = $UI/HUD/FlashLabel
 
 var speed := 14.0
 var score := 0.0
@@ -26,6 +27,7 @@ var total_coins := 0
 var combo := 1
 var coins_since_hit := 0
 var paused_for_focus := false
+var next_milestone := 100.0
 var running := false
 var in_menu := true
 var spawn_timer := 0.0
@@ -97,6 +99,9 @@ func _process(delta: float) -> void:
 	run_time += delta
 	speed = minf(14.0 + run_time * 0.5, 38.0)
 	score += delta * speed
+	if score >= next_milestone:
+		next_milestone += 100.0
+		_flash("%d!" % int(next_milestone - 100.0))
 	spawn_interval = maxf(1.25 - score * 0.0009, 0.55)
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
@@ -214,6 +219,13 @@ func _on_restart() -> void:
 	get_tree().reload_current_scene()
 
 
+func _flash(text: String) -> void:
+	flash_label.text = text
+	flash_label.modulate = Color(1, 1, 1, 1)
+	var t := create_tween()
+	t.tween_property(flash_label, "modulate:a", 0.0, 0.7)
+
+
 func _start_run() -> void:
 	in_menu = false
 	running = true
@@ -226,6 +238,7 @@ func _start_run() -> void:
 	speed = 14.0
 	spawn_timer = 0.0
 	spawn_count = 0
+	next_milestone = 100.0
 	_update_labels()
 
 
