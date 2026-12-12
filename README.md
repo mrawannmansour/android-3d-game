@@ -1,3 +1,7 @@
+> **Archived.** Arcade Core was shelved on 12 Dec 2026: the owner found the endless-runner loop
+> repetitive and the team reset the project. Everything here (code, tags, releases v1.0.0 and the
+> v1.0.1-qa pre-release) is kept as an archive. A new game is being designed from scratch.
+
 # android-3d-game
 
 A 3D Android arcade game built with **Godot 4.8**.
