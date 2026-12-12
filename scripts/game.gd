@@ -52,8 +52,11 @@ var sector := 1
 var spawn_timer := 0.0
 var spawn_interval := 1.25
 var spawn_count := 0
+var last_coin_spawn := -10
 var last_obstacle_lane := 0
 var last_obstacle_at := -10.0
+var blocked_lanes: Array[int] = []
+var blocked_at := -10.0
 var next_milestone := 100.0
 var magnet_time := 0.0
 var paused_for_focus := false
@@ -153,14 +156,16 @@ func _process(delta: float) -> void:
 	if spawn_timer <= 0.0:
 		spawn_timer = spawn_interval
 		spawn_count += 1
-		if spawn_count % 11 == 0:
-			_spawn_magnet()
-		elif spawn_count % 7 == 0:
-			_spawn_shield()
-		elif spawn_count % 3 == 0:
-			_spawn_coin()
-		else:
-			_spawn_obstacle()
+		var kind := _roll_spawn()
+		match kind:
+			"coin":
+				_spawn_coin()
+			"shield":
+				_spawn_shield()
+			"magnet":
+				_spawn_magnet()
+			_:
+				_spawn_obstacle()
 	_update_labels()
 
 
@@ -177,11 +182,33 @@ func _apply_sector(index: int) -> void:
 		sky.sky_horizon_color = SECTOR_FOG[i].lightened(0.25)
 
 
+func _roll_spawn() -> String:
+	# Coins are a reward, not a guarantee: a weighted table with a floor so a
+	# dry spell never runs longer than four spawns.
+	if spawn_count - last_coin_spawn >= 4:
+		last_coin_spawn = spawn_count
+		return "coin"
+	var roll := randf()
+	if roll < 0.16:
+		last_coin_spawn = spawn_count
+		return "coin"
+	elif roll < 0.21:
+		return "shield"
+	elif roll < 0.24:
+		return "magnet"
+	return "obstacle"
+
+
 func _free_lane() -> int:
-	var lane := randi_range(-1, 1)
-	if run_time - last_obstacle_at < 0.8 and lane == last_obstacle_lane:
-		lane = lane + 1 if lane < 1 else lane - 1
-	return lane
+	# Never drop a pickup into a lane an obstacle (single or double) just came from.
+	var open: Array[int] = []
+	for l in [-1, 0, 1]:
+		if run_time - blocked_at < 0.8 and blocked_lanes.has(l):
+			continue
+		open.append(l)
+	if open.is_empty():
+		return randi_range(-1, 1)
+	return open[randi_range(0, open.size() - 1)]
 
 
 func _spawn_obstacle() -> void:
@@ -189,10 +216,13 @@ func _spawn_obstacle() -> void:
 	last_obstacle_lane = lane
 	last_obstacle_at = run_time
 	var roll := randf()
+	blocked_lanes = [lane]
+	blocked_at = run_time
 	if roll < 0.25 and score > 120.0:
 		# Two lanes blocked, one free lane to read and take.
-		var blocked := [lane, lane + 1 if lane < 1 else lane - 1]
-		for l in blocked:
+		var second := lane + 1 if lane < 1 else lane - 1
+		blocked_lanes = [lane, second]
+		for l in blocked_lanes:
 			_add_obstacle(l, false)
 	else:
 		_add_obstacle(lane, roll < 0.55)
@@ -210,7 +240,10 @@ func _add_obstacle(lane: int, low: bool) -> void:
 
 func _spawn_coin() -> void:
 	var coin := COIN_SCENE.instantiate()
-	coin.position = Vector3(_free_lane() * 2.2, 1.0, -48.0)
+	var lane := _free_lane()
+	if randf() < 0.35:
+		lane = player.target_lane
+	coin.position = Vector3(lane * 2.2, 1.0, -48.0)
 	coin.speed = speed
 	coin.body_entered.connect(_on_coin_picked.bind(coin))
 	obstacles.add_child(coin)
@@ -360,6 +393,7 @@ func _start_run() -> void:
 	spawn_timer = 0.0
 	spawn_count = 0
 	next_milestone = 100.0
+	last_coin_spawn = -10
 	combo = 1
 	coins_since_hit = 0
 	best_combo = 1
@@ -376,7 +410,7 @@ func _update_labels() -> void:
 	score_label.text = "%d" % int(score)
 	var shield_text := "  SHIELD" if player.has_shield else ""
 	best_label.text = "Best %d%s" % [best, shield_text]
-	coin_label.text = "Coins %d" % (coins + total_coins)
+	coin_label.text = "Run %d\nTotal %d" % [coins, coins + total_coins]
 	combo_label.text = ("x%d" % combo) if combo > 1 else ""
 	sector_label.text = "Sector %d" % sector
 	if start_sub:
