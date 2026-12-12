@@ -18,6 +18,8 @@ const SFX_HIT := preload("res://assets/sfx/hit.wav")
 @onready var start_screen: Control = $UI/StartScreen
 @onready var start_sub: Label = $UI/StartScreen/Sub
 @onready var flash_label: Label = $UI/HUD/FlashLabel
+@onready var new_best_label: Label = $UI/GameOver/NewBestLabel
+@onready var world_env: WorldEnvironment = $WorldEnvironment
 
 var speed := 14.0
 var score := 0.0
@@ -74,6 +76,8 @@ func _ready() -> void:
 	total_coins = int(load_total_coins())
 	game_over_panel.visible = false
 	start_screen.visible = true
+	if new_best_label:
+		new_best_label.visible = false
 	score_label.visible = false
 	best_label.visible = false
 	player.died.connect(_on_player_died)
@@ -98,6 +102,8 @@ func _process(delta: float) -> void:
 		return
 	run_time += delta
 	speed = minf(14.0 + run_time * 0.5, 38.0)
+	if world_env and world_env.environment:
+		world_env.environment.fog_density = lerpf(0.008, 0.024, clampf((speed - 14.0) / 24.0, 0.0, 1.0))
 	score += delta * speed
 	if score >= next_milestone:
 		next_milestone += 100.0
@@ -206,7 +212,10 @@ func _on_player_died() -> void:
 		best = int(score)
 	total_coins += coins
 	save_progress(best, total_coins)
-	final_label.text = "Score: %d    Best: %d    Coins: %d" % [int(score), best, coins]
+	var is_best := int(score) >= best and int(score) > 0
+	final_label.text = "Score %d    Best %d\nCoins %d    Total %d" % [int(score), best, coins, total_coins]
+	if new_best_label:
+		new_best_label.visible = is_best
 	var tween := create_tween()
 	tween.tween_property(player, "scale", Vector3(1.5, 0.3, 1.5), 0.22)
 	tween.parallel().tween_property(player, "rotation", Vector3(0.0, 0.0, 0.7), 0.22)
